@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#7b8cff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Step by Step" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Step by Step</title>
+  <style>
+    :root {
+      --bg:#f6f8fc; --card:#fff; --text:#243042; --muted:#6f7c91;
+      --primary:#7b8cff; --primary-dark:#6174f3; --green:#8dd9a8;
+      --border:#e6ebf5; --shadow:0 10px 30px rgba(38,59,108,.08);
+      --danger:#ef6b6b; --danger-dark:#dc4f4f; --radius:16px;
+      --planned:#f5a623; --planned-bg:#fff8ed; --planned-border:#f5d89a;
+      --planned-dark:#d4891a; --tpl:#a78bfa; --tpl-bg:#f5f3ff;
+      --tpl-border:#d4ccff; --tpl-dark:#7c3aed;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{-webkit-text-size-adjust:100%;overflow-x:hidden;max-width:100vw}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+      background:linear-gradient(180deg,#f8faff,#f3f7ff);color:var(--text);
+      min-height:100vh;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+      overflow-x:hidden;max-width:100vw;
+    }
+    .app{max-width:1100px;margin:0 auto;padding:16px;width:100%}
+
+    .top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px;width:100%}
+    h1{font-size:24px;line-height:1.3}
+    .subtitle{margin-top:4px;color:var(--muted);font-size:14px}
+    .top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .today{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;box-shadow:var(--shadow);color:var(--muted);font-size:13px;white-space:nowrap;flex-shrink:0}
+    .btn-icon{width:42px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--border);font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);flex-shrink:0}
+    .sync-dot{width:8px;height:8px;border-radius:50%;background:#ccc;display:inline-block;margin-left:6px;flex-shrink:0}
+    .sync-dot.on{background:#4ade80}
+    .sync-dot.off{background:#fbbf24}
+
+    .hero{display:flex;flex-direction:column;gap:14px;margin-bottom:16px;width:100%}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);padding:18px;width:100%;min-width:0}
+    .hero-main{background:linear-gradient(135deg,#f7f9ff,#edf2ff)}
+    .hero-side{background:linear-gradient(135deg,#f2fff6,#ebfff2);border-color:#d8f2e1}
+    .panel-sub{color:var(--muted);line-height:1.5;font-size:14px;word-wrap:break-word}
+
+    button{border:none;cursor:pointer;font-family:inherit;transition:background .15s,transform .1s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    button:active{transform:scale(.97)}
+    .btn-primary{background:var(--primary);color:#fff;padding:14px 20px;border-radius:14px;font-size:15px;font-weight:bold}
+    .btn-primary:hover{background:var(--primary-dark)}
+    .btn-secondary{background:#fff;color:var(--text);padding:14px 18px;border-radius:14px;border:1px solid var(--border);font-size:14px;font-weight:bold}
+    .btn-danger{background:var(--danger);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:bold}
+    .btn-danger:hover{background:var(--danger-dark)}
+    .btn-confirm{background:var(--green);color:#243042;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:bold}
+    .btn-small{padding:10px 14px;border-radius:10px;font-size:13px;font-weight:bold}
+    .btn-ghost{background:#f5f8ff;color:var(--text);padding:12px 16px;border-radius:12px;font-size:14px}
+    .btn-tpl{background:var(--tpl-bg);color:var(--tpl-dark);border:1px solid var(--tpl-border);padding:10px 14px;border-radius:12px;font-size:13px;font-weight:bold;text-align:left}
+    .btn-tpl:hover{background:#ede9fe}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .actions button{flex:1 1 auto;min-width:0;text-align:center}
+
+    .grid{display:flex;flex-direction:column;gap:16px;width:100%}
+
+    .calendar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .month-nav{display:flex;align-items:center;gap:4px;flex-shrink:0}
+    .month-nav button{width:40px;height:40px;border-radius:12px;background:#f1f5ff;font-size:20px;display:flex;align-items:center;justify-content:center}
+    .month-title{min-width:110px;text-align:center;font-weight:bold;font-size:15px}
+    .cal-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%}
+    .cal-inner{min-width:280px}
+    .weekdays,.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+    .weekday{text-align:center;color:var(--muted);font-size:11px;padding:4px 0;font-weight:bold}
+    .day{aspect-ratio:1;background:#fbfcff;border:1px solid var(--border);border-radius:10px;padding:2px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;align-items:center;min-height:38px;min-width:38px}
+    .day.empty{background:transparent;border:none;cursor:default;min-height:0;min-width:0;aspect-ratio:auto}
+    .day.active{background:linear-gradient(180deg,#f1fff5,#e8fff0);border-color:#bcebc9}
+    .day.planned{background:linear-gradient(180deg,#fffbf0,#fff5dc);border-color:var(--planned-border)}
+    .day.today{outline:2px solid #cdd7ff}
+    .day-number{font-size:11px;color:var(--muted);line-height:1}
+    .day-dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+    .dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+    .dot.planned-dot{background:var(--planned)}
+
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    .stat{border:1px solid var(--border);border-radius:var(--radius);padding:12px;background:#fcfdff;text-align:center}
+    .stat-label{color:var(--muted);font-size:11px;margin-bottom:2px}
+    .stat-value{font-size:22px;font-weight:bold}
+    .bars{display:grid;gap:10px;margin-top:10px}
+    .bar-row{display:grid;grid-template-columns:90px 1fr 36px;gap:8px;align-items:center;font-size:13px}
+    .bar{height:8px;background:#eef2fb;border-radius:999px;overflow:hidden}
+    .bar-fill{height:100%;background:linear-gradient(90deg,#7b8cff,#99a7ff);border-radius:999px}
+
+    .history{margin-top:16px}
+    .history-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .history-btns{display:flex;gap:6px;flex-wrap:wrap}
+    .history-list{display:flex;flex-direction:column;gap:12px}
+    .entry{border:1px solid var(--border);border-radius:var(--radius);background:#fcfdff;padding:14px;width:100%;min-width:0}
+    .entry.planned-entry{background:var(--planned-bg);border-color:var(--planned-border)}
+    .entry-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+    .entry-tags{display:flex;gap:5px;flex-wrap:wrap}
+    .tag{display:inline-block;background:#eef2ff;color:#4656c6;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:bold;white-space:nowrap}
+    .tag-planned{background:#fff5dc;color:#b87d14}
+    .entry-date{color:var(--muted);font-size:13px;white-space:nowrap}
+    .entry-details{margin:8px 0;display:flex;flex-direction:column;gap:6px}
+    .entry-detail-row{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text)}
+    .entry-detail-name{font-weight:bold;min-width:100px;margin-right:8px}
+    .entry-detail-value{color:var(--primary-dark);font-weight:bold}
+    .entry-note{color:#4d5a6d;font-size:14px;line-height:1.45;margin:8px 0;word-wrap:break-word}
+    .entry-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .empty-state{border:1px dashed #d8e0ee;border-radius:var(--radius);padding:20px;text-align:center;color:var(--muted);background:#fafcff;font-size:14px}
+
+    .modal{position:fixed;inset:0;background:rgba(26,35,56,.5);display:none;justify-content:center;align-items:flex-end;z-index:1000}
+    .modal.open{display:flex}
+    .modal-box{width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;padding:20px 20px 32px;box-shadow:0 -10px 40px rgba(13,26,62,.2);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .modal-handle{width:40px;height:4px;background:#d8e0ee;border-radius:99px;margin:0 auto 14px}
+    .label{display:block;margin:14px 0 6px;font-size:14px;font-weight:bold}
+    .hint{display:block;margin-bottom:8px;font-size:12px;color:var(--muted)}
+    input,select,textarea{width:100%;border:1px solid var(--border);border-radius:14px;padding:14px;font-size:16px;font-family:inherit;background:#fcfdff;color:var(--text);-webkit-appearance:none;appearance:none}
+    textarea{min-height:80px;resize:vertical}
+    .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+    .modal-actions button{flex:1;text-align:center}
+    .date-status{margin-top:8px;display:flex;gap:8px;align-items:center}
+    .date-status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+    .date-status-dot.confirmed{background:var(--green)}
+    .date-status-dot.planned{background:var(--planned)}
+    .date-status-text{font-size:13px;color:var(--muted)}
+
+    .activity-checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .check-item{display:flex;flex-direction:column;gap:0;padding:12px 14px;border:2px solid var(--border);border-radius:14px;background:#fcfdff;cursor:pointer;transition:border-color .1s,background .1s;user-select:none;-webkit-tap-highlight-color:transparent;min-width:0}
+    .check-item:active{transform:scale(.98)}
+    .check-item.checked{border-color:#a5b6fc;background:#f0f3ff}
+    .check-item input[type="checkbox"]{width:20px;height:20px;border-radius:6px;accent-color:var(--primary);cursor:pointer;flex-shrink:0;-webkit-appearance:checkbox;appearance:checkbox}
+    .check-row{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
+    .check-row span{font-size:14px;cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .check-details{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap}
+    .check-item.checked .check-details{display:flex;gap:8px;align-items:center}
+    .check-details input[type="number"]{width:68px;padding:8px 10px;font-size:14px;text-align:center;flex-shrink:0}
+    .check-details input[type="text"]{width:72px;padding:8px 10px;font-size:14px;flex-shrink:0;min-width:0}
+    .check-details .x{color:var(--muted);font-size:14px;font-weight:bold;flex-shrink:0}
+    .selected-count{margin-top:6px;font-size:13px;color:var(--primary-dark);font-weight:bold;min-height:20px}
+
+    .tpl-section{margin-top:6px}
+    .tpl-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    .tpl-btn{flex:1 1 auto;min-width:0}
+    .tpl-preview{font-size:11px;color:var(--muted);font-weight:normal;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tpl-applied{font-size:12px;color:var(--tpl-dark);font-weight:bold;margin-top:6px}
+
+    .manage-tabs{display:flex;gap:0;margin-bottom:16px;border-bottom:2px solid var(--border)}
+    .manage-tab{flex:1;padding:12px;text-align:center;font-weight:bold;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted);background:transparent;transition:.15s}
+    .manage-tab.active{color:var(--primary-dark);border-bottom-color:var(--primary)}
+    .manage-content{display:none}
+    .manage-content.active{display:block}
+    .tpl-list{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+    .tpl-card{border:1px solid var(--tpl-border);border-radius:14px;padding:14px;background:var(--tpl-bg);min-width:0}
+    .tpl-card-name{font-weight:bold;font-size:15px;margin-bottom:6px}
+    .tpl-card-items{font-size:13px;color:var(--muted);line-height:1.6;word-wrap:break-word}
+    .tpl-card-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+    .activities-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+    .activity-item{border:1px solid var(--border);border-radius:14px;padding:12px 14px;background:#fcfdff;display:flex;justify-content:space-between;gap:10px;align-items:center;min-width:0}
+    .activity-name{font-size:14px;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+    .inline-add{display:flex;gap:10px;margin-top:14px}
+    .inline-add input{flex:1;min-width:0}
+
+    .sync-code-display{background:#f0f3ff;border:2px dashed #a5b6fc;border-radius:14px;padding:16px;text-align:center;font-size:22px;font-weight:bold;letter-spacing:3px;color:var(--primary-dark);margin:12px 0;font-family:monospace;user-select:all;word-break:break-all}
+    .sync-section{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+    .sync-info p{margin-bottom:8px}
+    details{margin-top:12px;background:#f8faff;border-radius:12px;padding:12px 14px}
+    summary{font-weight:bold;cursor:pointer;font-size:14px;color:var(--primary-dark)}
+    details ol{margin-top:8px;padding-left:20px;font-size:13px;line-height:1.8;color:var(--muted)}
+
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:#1f2937;color:#fff;padding:14px 20px;border-radius:14px;opacity:0;transition:.25s ease;pointer-events:none;max-width:calc(100vw - 48px);font-size:14px;line-height:1.4;z-index:1100;text-align:center;white-space:nowrap}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    /* Install banner */
+    .install-banner{
+      position:fixed;bottom:0;left:0;right:0;
+      background:var(--card);border-top:1px solid var(--border);
+      padding:16px 20px;box-shadow:0 -4px 20px rgba(0,0,0,.08);
+      display:none;align-items:center;justify-content:space-between;
+      gap:12px;z-index:1200;flex-wrap:wrap;
+    }
+    .install-banner.show{display:flex}
+    .install-banner p{font-size:14px;flex:1;min-width:0}
+
+    @media(min-width:700px){
+      .app{padding:24px}
+      h1{font-size:30px}
+      .hero,.grid{flex-direction:row}
+      .hero-main,.grid>.panel:first-child{flex:1.2}
+      .hero-side,.grid>.panel:last-child{flex:.8}
+      .modal{align-items:center}
+      .modal-box{border-radius:24px;max-height:88vh}
+      .modal-handle{display:none}
+      .actions button{flex:0 1 auto}
+      .day{min-height:60px;aspect-ratio:auto}
+      .weekdays,.calendar{gap:6px}
+      .weekday{font-size:12px}
+      .day-number{font-size:12px}
+      .dot{width:6px;height:6px}
+      .tpl-btn{min-width:120px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <div>
+        <h1>Step by Step <span class="sync-dot" id="syncDot" title="Не настроено"></span></h1>
+        <div class="subtitle">Маленькие победы каждый день</div>
+      </div>
+      <div class="top-right">
+        <button class="btn-icon" id="settingsBtn" title="Настройки">⚙️</button>
+        <div class="today" id="todayLabel"></div>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="panel hero-main">
+        <h2>Отличный день, чтобы отметить активность ✨</h2>
+        <p class="panel-sub">Отмечай что делал и сколько — или применяй готовый шаблон.</p>
+        <div class="actions">
+          <button class="btn-primary" id="openModalBtn">+ Зафиксировать</button>
+          <button class="btn-secondary" id="quickTodayBtn">Быстрая отметка</button>
+          <button class="btn-secondary" id="manageBtn">📋 Мои активности</button>
+        </div>
+      </div>
+      <div class="panel hero-side">
+        <h3 id="streakTitle">Твоя серия: 0 дней</h3>
+        <p class="panel-sub" id="streakText">Начни с одной отметки. Маленькие шаги тоже считаются.</p>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="calendar-head">
+          <div>
+            <h3>Календарь</h3>
+            <div class="panel-sub">
+              <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span> Подтверждено</span> ·
+              <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:50%;background:var(--planned);display:inline-block"></span> Запланировано</span>
+            </div>
+          </div>
+          <div class="month-nav">
+            <button id="prevMonthBtn" type="button">‹</button>
+            <div class="month-title" id="monthTitle"></div>
+            <button id="nextMonthBtn" type="button">›</button>
+          </div>
+        </div>
+        <div class="cal-wrap"><div class="cal-inner">
+          <div class="weekdays"><div class="weekday">Пн</div><div class="weekday">Вт</div><div class="weekday">Ср</div><div class="weekday">Чт</div><div class="weekday">Пт</div><div class="weekday">Сб</div><div class="weekday">Вс</div></div>
+          <div class="calendar" id="calendar"></div>
+        </div></div>
+      </section>
+      <section class="panel">
+        <h3>Твой прогресс</h3>
+        <div class="panel-sub">Регулярность важнее идеальности.</div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Дней</div><div class="stat-value" id="totalCount">0</div></div>
+          <div class="stat"><div class="stat-label">Неделя</div><div class="stat-value" id="weekCount">0</div></div>
+          <div class="stat"><div class="stat-label">Месяц</div><div class="stat-value" id="monthCount">0</div></div>
+        </div>
+        <div class="panel-sub">Частота активностей</div>
+        <div class="bars" id="bars"></div>
+      </section>
+    </div>
+
+    <section class="panel history">
+      <div class="history-head">
+        <div><h3>История записей</h3><div class="panel-sub">Все твои шаги — в одном месте.</div></div>
+        <div class="history-btns">
+          <button class="btn-ghost btn-small" id="exportBtn">💾 Копия</button>
+          <button class="btn-ghost btn-small" id="importBtn">📂 Восстановить</button>
+        </div>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <h3 id="modalTitle">Зафиксировать активность</h3>
+      <p class="panel-sub">Выбери активности и укажи количество — или примени шаблон.</p>
+      <label class="label" for="entryDate">Дата</label>
+      <input type="date" id="entryDate" />
+      <div class="date-status" id="dateStatus"></div>
+      <div class="tpl-section" id="tplSection"></div>
+      <label class="label">Чем занимался?</label>
+      <span class="hint">Можно выбрать несколько. Укажи количество если нужно.</span>
+      <div class="activity-checks" id="activityChecks"></div>
+      <datalist id="unitsList"><option value="мин"><option value="раз"><option value="км"><option value="подходов"><option value="сек"><option value="шагов"><option value="час"><option value="кругов"></datalist>
+      <div class="selected-count" id="selectedCount"></div>
+      <label class="label" for="entryNote">Как проходило?</label>
+      <textarea id="entryNote" placeholder="Необязательно..."></textarea>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="closeModalBtn" type="button">Отмена</button>
+        <button class="btn-primary" id="saveBtn" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="manageModal">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <h3>📋 Мои активности и шаблоны</h3>
+      <div class="manage-tabs">
+        <button class="manage-tab active" data-tab="activities">🏋️ Активности</button>
+        <button class="manage-tab" data-tab="templates">📋 Шаблоны</button>
+      </div>
+      <div class="manage-content active" id="tabActivities">
+        <p class="panel-sub">Свой список активностей. Удаляй и добавляй свои.</p>
+        <div class="inline-add"><input type="text" id="newActivityInput" placeholder="Например: Плавание" /><button class="btn-primary" id="addActivityBtn" type="button">Добавить</button></div>
+        <div class="activities-list" id="activitiesList"></div>
+      </div>
+      <div class="manage-content" id="tabTemplates">
+        <p class="panel-sub">Создай набор активностей с количеством — добавляй одной кнопкой.</p>
+        <div class="inline-add"><input type="text" id="newTplNameInput" placeholder="Название: Утренняя тренировка" /><button class="btn-primary" id="createTplBtn" type="button">Создать</button></div>
+        <div class="tpl-list" id="tplList"></div>
+      </div>
+      <div class="modal-actions"><button class="btn-ghost" id="closeManageModalBtn" type="button">Закрыть</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="tplEditModal">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <h3 id="tplEditTitle">Создать шаблон</h3>
+      <p class="panel-sub">Выбери активности и укажи количество — они будут подставляться одной кнопкой.</p>
+      <label class="label" for="tplNameInput">Название шаблона</label>
+      <input type="text" id="tplNameInput" placeholder="Например: Утренняя тренировка" />
+      <label class="label">Активности в шаблоне</label>
+      <span class="hint">Выбери какие входят и сколько</span>
+      <div class="activity-checks" id="tplActivityChecks"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="cancelTplBtn" type="button">Отмена</button>
+        <button class="btn-primary" id="saveTplBtn" type="button">Сохранить шаблон</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="syncModal">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <h3>☁️ Синхронизация</h3>
+      <p class="panel-sub">Один и тот же код на всех устройствах — и данные всегда актуальны.</p>
+      <div id="syncSetup"></div>
+      <div class="modal-actions"><button class="btn-ghost" id="closeSyncModalBtn" type="button">Закрыть</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Install banner -->
+  <div class="install-banner" id="installBanner">
+    <p>📲 Установи <strong>Step by Step</strong> на главный экран для быстрого доступа!</p>
+    <button class="btn-primary btn-small" id="installBtn">Установить</button>
+    <button class="btn-ghost btn-small" id="dismissBtn">Позже</button>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    var FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCEVJA5pdp_3rI9TOGJJtLTWtCGZC2eo00",
+      authDomain: "step-by-step-32195.firebaseapp.com",
+      databaseURL: "https://step-by-step-32195-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "step-by-step-32195",
+      storageBucket: "step-by-step-32195.firebasestorage.app",
+      messagingSenderId: "507949272942",
+      appId: "1:507949272942:web:41b069662b1ab28627fb7f"
+    };
+
+    var STORAGE_KEY    = "wins_v9_entries";
+    var ACTIVITIES_KEY = "wins_v9_activities";
+    var TEMPLATES_KEY  = "wins_v9_templates";
+    var SYNC_CODE_KEY  = "wins_v9_sync_code";
+
+    var DEFAULT_ACTIVITIES = ["Прогулка","Бег","Йога","Растяжка","Зал","Домашняя активность","Велосипед","Отжимания","Другое"];
+
+    var state = {
+      entries:[], activities:[], templates:[],
+      month:new Date().getMonth(), year:new Date().getFullYear(),
+      editingEntryId:null, editingTplId:null, toastTimer:null
+    };
+
+    var db=null, syncCode=null, syncRef=null, lastPushTime=0, isRemoteUpdate=false;
+
+    function initFirebase(){
+      if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.databaseURL){updateSyncDot("off");return;}
+      try{
+        firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();
+        syncCode=localStorage.getItem(SYNC_CODE_KEY);
+        if(syncCode)connectSync(syncCode);else updateSyncDot("off");
+      }catch(e){console.error("Firebase:",e);db=null;updateSyncDot("off");}
+    }
+    function connectSync(code){
+      if(!db)return;syncCode=code;localStorage.setItem(SYNC_CODE_KEY,code);
+      syncRef=db.ref("syncs/"+code);
+      syncRef.on("value",function(snap){
+        var data=snap.val();if(!data||!data.entries)return;if(data.lastPush===lastPushTime)return;
+        isRemoteUpdate=true;
+        state.entries=normalizeEntries(data.entries);
+        if(data.activities)state.activities=normalizeActivities(data.activities);
+        if(data.templates)state.templates=normalizeTemplates(data.templates);
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(state.entries));
+        localStorage.setItem(ACTIVITIES_KEY,JSON.stringify(state.activities));
+        localStorage.setItem(TEMPLATES_KEY,JSON.stringify(state.templates));
+        render();isRemoteUpdate=false;updateSyncDot("on");
+      },function(err){console.error("Sync:",err);updateSyncDot("off");});
+      pushToFirebase();updateSyncDot("on");
+    }
+    function pushToFirebase(){
+      if(!db||!syncCode||isRemoteUpdate)return;lastPushTime=Date.now();
+      db.ref("syncs/"+syncCode).set({entries:state.entries,activities:state.activities,templates:state.templates,lastPush:lastPushTime})
+        .then(function(){updateSyncDot("on");}).catch(function(e){console.error("Push:",e);updateSyncDot("off");});
+    }
+    function disconnectSync(){
+      if(syncRef){syncRef.off();syncRef=null;}syncCode=null;localStorage.removeItem(SYNC_CODE_KEY);
+      lastPushTime=0;updateSyncDot("off");renderSyncSetup();showToast("Синхронизация отключена");
+    }
+    function generateSyncCode(){
+      var c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",code="SW-";for(var i=0;i<6;i++)code+=c[Math.floor(Math.random()*c.length)];return code;
+    }
+    function updateSyncDot(s){
+      var d=$("syncDot");d.className="sync-dot";
+      if(s==="on"){d.classList.add("on");d.title="Синхронизация работает";}
+      else if(s==="off"){d.classList.add("off");d.title=db?"Не подключено":"Не настроено";}
+    }
+
+    var $=function(id){return document.getElementById(id);};
+    var esc=function(t){var d=document.createElement("div");d.textContent=t||"";return d.innerHTML;};
+    function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+    function todayKey(){return dateKey(new Date());}
+    function isFutureDate(s){return s>todayKey();}
+    function humanDate(s){return new Date(s+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});}
+    function pluralDays(n){var x=n%100,y=n%10;if(x>10&&x<20)return"дней";if(y===1)return"день";if(y>=2&&y<=4)return"дня";return"дней";}
+    function genId(){if(typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function")return crypto.randomUUID();return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+
+    function normType(t){
+      if(!t)return null;if(typeof t==="string")return{name:t,amount:0,unit:""};
+      if(typeof t==="object"&&t.name)return{name:t.name||"",amount:Number(t.amount)||0,unit:t.unit||""};return null;
+    }
+    function normalizeEntries(raw){
+      if(!Array.isArray(raw))return[];
+      return raw.filter(function(e){return e&&e.date&&(e.types||e.type);})
+        .map(function(e){
+          var rt=e.types||(e.type?[e.type]:[]);var types=[];
+          if(Array.isArray(rt)){rt.forEach(function(t){var n=normType(t);if(n)types.push(n);});}
+          else{var n=normType(rt);if(n)types.push(n);}
+          return{id:e.id||genId(),date:e.date,types:types,note:e.note||"",
+            status:e.status||(isFutureDate(e.date)?"planned":"confirmed"),ts:e.ts||e.lastModified||0};
+        }).sort(function(a,b){return a.date<b.date?1:-1;});
+    }
+    function normalizeActivities(raw){
+      if(!Array.isArray(raw)||!raw.length)return DEFAULT_ACTIVITIES.slice();
+      var c=[];raw.forEach(function(a){var s=String(a||"").trim();if(s)c.push(s);});
+      c=Array.from(new Set(c));return c.length?c:DEFAULT_ACTIVITIES.slice();
+    }
+    function normalizeTemplates(raw){
+      if(!Array.isArray(raw))return[];
+      return raw.filter(function(t){return t&&t.name&&t.types;})
+        .map(function(t){var types=[];(t.types||[]).forEach(function(tp){var n=normType(tp);if(n)types.push(n);});
+          return{id:t.id||genId(),name:t.name,types:types};});
+    }
+
+    function save(){
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(state.entries));
+      localStorage.setItem(ACTIVITIES_KEY,JSON.stringify(state.activities));
+      localStorage.setItem(TEMPLATES_KEY,JSON.stringify(state.templates));
+      if(!isRemoteUpdate)pushToFirebase();
+    }
+    function load(){
+      try{state.entries=normalizeEntries(JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]"));}catch(e){state.entries=[];}
+      try{state.activities=normalizeActivities(JSON.parse(localStorage.getItem(ACTIVITIES_KEY)||"[]"));}catch(e){state.activities=DEFAULT_ACTIVITIES.slice();}
+      try{state.templates=normalizeTemplates(JSON.parse(localStorage.getItem(TEMPLATES_KEY)||"[]"));}catch(e){state.templates=[];}
+    }
+
+    function showToast(t){var el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(function(){el.classList.remove("show");},2200);}
+
+    function addEntry(date,types,note){
+      var status=isFutureDate(date)?"planned":"confirmed";
+      state.entries.unshift({id:genId(),date:date,types:types.slice(),note:note.trim(),status:status,ts:Date.now()});
+      state.entries.sort(function(a,b){return a.date<b.date?1:-1;});save();render();
+    }
+    function updateEntry(id,date,types,note){
+      var e=state.entries.find(function(x){return x.id===id;});if(!e)return;
+      e.date=date;e.types=types.slice();e.note=note.trim();e.status=isFutureDate(date)?"planned":"confirmed";e.ts=Date.now();
+      state.entries.sort(function(a,b){return a.date<b.date?1:-1;});save();render();
+    }
+    function confirmEntry(id){var e=state.entries.find(function(x){return x.id===id;});if(!e)return;e.status="confirmed";e.ts=Date.now();save();render();showToast("Подтверждено ✅");}
+    function deleteEntry(id){state.entries=state.entries.filter(function(x){return x.id!==id;});save();render();}
+    function entriesForDate(d){return state.entries.filter(function(e){return e.date===d;});}
+
+    function addTemplate(name,types){state.templates.push({id:genId(),name:name,types:types.slice()});save();renderManageModal();showToast("Шаблон создан 📋");}
+    function updateTemplate(id,name,types){
+      var t=state.templates.find(function(x){return x.id===id;});if(!t)return;
+      t.name=name;t.types=types.slice();save();renderManageModal();showToast("Шаблон обновлён ✏️");
+    }
+    function deleteTemplate(id){state.templates=state.templates.filter(function(x){return x.id!==id;});save();renderManageModal();showToast("Шаблон удалён");}
+
+    function getConfirmedDateMap(){var m={};state.entries.forEach(function(e){if(e.status==="confirmed")m[e.date]=true;});return m;}
+    function uniqueActiveDays(){var s=new Set();state.entries.forEach(function(e){if(e.status==="confirmed")s.add(e.date);});return s;}
+    function getCurrentStreak(){
+      var dm=getConfirmedDateMap();if(!Object.keys(dm).length)return 0;
+      var today=todayKey(),now=new Date();now.setHours(12,0,0,0);
+      var yest=new Date(now);yest.setDate(yest.getDate()-1);var yesterday=dateKey(yest);
+      if(!dm[today]&&!dm[yesterday])return 0;
+      var cursor=new Date(now);if(!dm[today])cursor.setDate(cursor.getDate()-1);
+      var streak=0;while(dm[dateKey(cursor)]){streak++;cursor.setDate(cursor.getDate()-1);}return streak;
+    }
+    function countWeek(){
+      var now=new Date(),dow=now.getDay()===0?7:now.getDay();
+      var start=new Date(now);start.setDate(now.getDate()-dow+1);start.setHours(0,0,0,0);
+      var end=new Date(start);end.setDate(start.getDate()+7);
+      var days=new Set();
+      state.entries.forEach(function(e){if(e.status!=="confirmed")return;var d=new Date(e.date+"T12:00:00");if(d>=start&&d<end)days.add(e.date);});
+      return days.size;
+    }
+    function countMonth(){
+      var now=new Date(),days=new Set();
+      state.entries.forEach(function(e){if(e.status!=="confirmed")return;var d=new Date(e.date+"T12:00:00");if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth())days.add(e.date);});
+      return days.size;
+    }
+    function getActivityStats(){
+      var c={};
+      state.entries.forEach(function(e){if(e.status!=="confirmed")return;
+        e.types.forEach(function(t){if(!c[t.name])c[t.name]={count:0,total:{units:{}}};c[t.name].count++;
+          if(t.amount&&t.unit){if(!c[t.name].total.units[t.unit])c[t.name].total.units[t.unit]=0;c[t.name].total.units[t.unit]+=t.amount;}});});
+      return Object.entries(c).sort(function(a,b){return b[1].count-a[1].count;}).slice(0,6);
+    }
+
+    function renderHeader(){$("todayLabel").textContent=new Date().toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});}
+    function renderHero(){
+      var s=getCurrentStreak();$("streakTitle").textContent="Твоя серия: "+s+" "+pluralDays(s);
+      var msgs=["Начни с одной отметки. Маленькие шаги тоже считаются.","Хороший старт. Продолжай в удобном ритме.","Классная серия! Ты формируешь привычку.","Очень здорово. Ты умеешь быть регулярным(ой)."];
+      $("streakText").textContent=msgs[s===0?0:s<4?1:s<7?2:3];
+    }
+    function renderStats(){
+      $("totalCount").textContent=uniqueActiveDays().size;$("weekCount").textContent=countWeek();$("monthCount").textContent=countMonth();
+      var bars=$("bars"),sorted=getActivityStats();
+      if(!sorted.length){bars.innerHTML='<div class="empty-state">После первых отметок здесь появится статистика.</div>';return;}
+      var max=sorted[0][1].count;
+      bars.innerHTML=sorted.map(function(r){
+        var name=r[0],data=r[1],totals=Object.entries(data.total.units).map(function(u){return u[1]+" "+u[0];}).join(", ");
+        var title=name+(totals?" — всего: "+totals:"");
+        return'<div class="bar-row"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(title)+'">'+esc(name)+'</div><div class="bar"><div class="bar-fill" style="width:'+data.count/max*100+'%"></div></div><div>'+data.count+'</div></div>';
+      }).join("");
+    }
+    function renderCalendar(){
+      var y=state.year,m=state.month;
+      var months=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+      $("monthTitle").textContent=months[m]+" "+y;
+      var firstDay=new Date(y,m,1),daysInMonth=new Date(y,m+1,0).getDate();
+      var startDow=firstDay.getDay();startDow=startDow===0?6:startDow-1;
+      var dayInfo={};state.entries.forEach(function(e){if(!dayInfo[e.date])dayInfo[e.date]={confirmed:0,planned:0};if(e.status==="confirmed")dayInfo[e.date].confirmed+=e.types.length;else dayInfo[e.date].planned+=e.types.length;});
+      var todayStr=todayKey(),cal=$("calendar");cal.innerHTML="";
+      for(var i=0;i<startDow;i++)cal.insertAdjacentHTML("beforeend",'<div class="day empty"></div>');
+      for(var day=1;day<=daysInMonth;day++){
+        var key=y+"-"+String(m+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+        var info=dayInfo[key]||{confirmed:0,planned:0};var isToday=key===todayStr;
+        var div=document.createElement("div");div.className="day";
+        if(info.confirmed>0)div.classList.add("active");else if(info.planned>0)div.classList.add("planned");
+        if(isToday)div.classList.add("today");
+        var dotsHTML="";
+        if(info.confirmed>0)dotsHTML+=Array(Math.min(info.confirmed,5)).fill('<div class="dot"></div>').join("");
+        if(info.planned>0)dotsHTML+=Array(Math.min(info.planned,3)).fill('<div class="dot planned-dot"></div>').join("");
+        div.innerHTML='<div class="day-number">'+day+'</div>'+(dotsHTML?'<div class="day-dots">'+dotsHTML+'</div>':'');
+        (function(k){div.addEventListener("click",function(){onDayClick(k);});})(key);
+        cal.appendChild(div);
+      }
+    }
+    function onDayClick(key){var existing=entriesForDate(key);if(existing.length)openModal(existing[0].id);else openModal(null,key);}
+    function renderHistory(){
+      var list=$("historyList");
+      if(!state.entries.length){list.innerHTML='<div class="empty-state">Пока нет записей. Нажми кнопку выше.</div>';return;}
+      list.innerHTML=state.entries.map(function(e){
+        var isPlanned=e.status==="planned";
+        var tags=e.types.map(function(t){return'<span class="tag'+(isPlanned?' tag-planned':'')+'">'+esc(t.name)+'</span>';}).join("");
+        var detailsHTML="";var typesWithAmount=e.types.filter(function(t){return t.amount&&t.unit;});
+        if(typesWithAmount.length){detailsHTML='<div class="entry-details">'+typesWithAmount.map(function(t){return'<div class="entry-detail-row"><span class="entry-detail-name">'+esc(t.name)+'</span><span class="entry-detail-value">'+t.amount+' '+esc(t.unit)+'</span></div>';}).join("")+'</div>';}
+        var statusLabel=isPlanned?'<span style="font-size:12px;color:var(--planned-dark);font-weight:bold">📅 Запланировано</span>':'';
+        var actions=isPlanned?
+          '<div class="entry-actions"><button class="btn-confirm btn-small" data-confirm="'+esc(e.id)+'">✅ Подтвердить</button><button class="btn-secondary btn-small" data-edit="'+esc(e.id)+'">Редактировать</button><button class="btn-danger btn-small" data-del="'+esc(e.id)+'">Удалить</button></div>':
+          '<div class="entry-actions"><button class="btn-secondary btn-small" data-edit="'+esc(e.id)+'">Редактировать</button><button class="btn-danger btn-small" data-del="'+esc(e.id)+'">Удалить</button></div>';
+        return'<div class="entry'+(isPlanned?' planned-entry':'')+'"><div class="entry-top"><div class="entry-tags">'+tags+'</div><span class="entry-date">'+humanDate(e.date)+'</span></div>'+statusLabel+detailsHTML+(e.note?'<div class="entry-note">'+esc(e.note)+'</div>':'')+actions+'</div>';
+      }).join("");
+      list.onclick=function(ev){
+        var b;if((b=ev.target.closest("[data-confirm]"))){confirmEntry(b.dataset.confirm);return;}
+        if((b=ev.target.closest("[data-edit]"))){openModal(b.dataset.edit);return;}
+        if((b=ev.target.closest("[data-del]"))&&confirm("Удалить?"))deleteEntry(b.dataset.del);
+      };
+    }
+    function render(){renderHeader();renderHero();renderCalendar();renderStats();renderHistory();}
+
+    function renderCheckboxes(container,selectedTypes){
+      selectedTypes=selectedTypes||[];
+      var allNames=state.activities.slice();
+      selectedTypes.forEach(function(t){if(allNames.indexOf(t.name)===-1)allNames.push(t.name);});
+      container.innerHTML=allNames.map(function(a){
+        var sel=selectedTypes.find(function(t){return t.name===a;});
+        var isChecked=!!sel;var amount=sel?sel.amount:"";var unit=sel?sel.unit:"";
+        return'<div class="check-item'+(isChecked?' checked':'')+'" data-activity="'+esc(a)+'">'
+          +'<div class="check-row"><input type="checkbox" value="'+esc(a)+'"'+(isChecked?' checked':'')+' /><span>'+esc(a)+'</span></div>'
+          +'<div class="check-details"><input type="number" min="0" placeholder="Кол-во" value="'+amount+'" class="act-amount" />'
+          +'<span class="x">×</span>'
+          +'<input type="text" list="unitsList" placeholder="чего" value="'+esc(unit)+'" class="act-unit" /></div></div>';
+      }).join("");
+      container.onclick=function(ev){
+        var item=ev.target.closest(".check-item");if(!item)return;
+        if(ev.target.closest(".check-details"))return;
+        var cb=item.querySelector("input[type=checkbox]");
+        if(ev.target!==cb)cb.checked=!cb.checked;
+        item.classList.toggle("checked",cb.checked);
+        if(typeof updateEntrySelectedCount==="function")updateEntrySelectedCount();
+      };
+      container.addEventListener("input",function(ev){
+        if(ev.target.classList.contains("act-amount")||ev.target.classList.contains("act-unit")){
+          if(typeof updateEntrySelectedCount==="function")updateEntrySelectedCount();
+        }
+      });
+    }
+    function getCheckedTypes(container){
+      var items=container.querySelectorAll(".check-item.checked");var result=[];
+      items.forEach(function(item){
+        var name=item.querySelector("input[type=checkbox]").value;
+        var amount=parseInt(item.querySelector(".act-amount").value)||0;
+        var unit=item.querySelector(".act-unit").value.trim();
+        result.push({name:name,amount:amount,unit:unit});
+      });return result;
+    }
+
+    function renderTplSection(){
+      var sec=$("tplSection");
+      if(!state.templates.length){
+        sec.innerHTML='<span class="hint" style="margin-top:4px">💡 Создай шаблон в «Мои активности» — добавляй тренировку одной кнопкой</span>';return;
+      }
+      sec.innerHTML='<label class="label">📋 Применить шаблон</label><div class="tpl-buttons" id="tplButtons">'
+        +state.templates.map(function(t){
+          var preview=t.types.map(function(tp){var s=tp.name;if(tp.amount&&tp.unit)s+=" "+tp.amount+" "+tp.unit;return s;}).join(", ");
+          return'<button class="btn-tpl tpl-btn" data-tplid="'+esc(t.id)+'"><strong>'+esc(t.name)+'</strong><div class="tpl-preview">'+esc(preview)+'</div></button>';
+        }).join("")+'</div><div class="tpl-applied" id="tplApplied"></div>';
+      $("tplButtons").onclick=function(ev){var btn=ev.target.closest("[data-tplid]");if(!btn)return;applyTemplate(btn.dataset.tplid);};
+    }
+    function applyTemplate(tplId){
+      var tpl=state.templates.find(function(t){return t.id===tplId;});if(!tpl)return;
+      var checks=$("activityChecks").querySelectorAll(".check-item");
+      checks.forEach(function(item){
+        item.classList.remove("checked");item.querySelector("input[type=checkbox]").checked=false;
+        item.querySelector(".act-amount").value="";item.querySelector(".act-unit").value="";
+      });
+      tpl.types.forEach(function(tp){
+        $("activityChecks").querySelectorAll(".check-item").forEach(function(item){
+          var cb=item.querySelector("input[type=checkbox]");
+          if(cb.value===tp.name){
+            item.classList.add("checked");cb.checked=true;
+            item.querySelector(".act-amount").value=tp.amount||"";
+            item.querySelector(".act-unit").value=tp.unit||"";
+          }
+        });
+      });
+      $("tplApplied").textContent="✅ Применён: "+tpl.name+" (можно скорректировать)";
+      updateEntrySelectedCount();
+    }
+
+    function updateEntrySelectedCount(){
+      var n=$("activityChecks").querySelectorAll(".check-item.checked").length;
+      var el=$("selectedCount");
+      if(!n){el.textContent="";return;}
+      var withAmount=0;
+      $("activityChecks").querySelectorAll(".check-item.checked").forEach(function(item){if(item.querySelector(".act-amount").value)withAmount++;});
+      var text="Выбрано: "+n+" "+(n===1?"активность":n<5?"активности":"активностей");
+      if(withAmount)text+=" ("+withAmount+" с количеством)";
+      el.textContent=text;
+    }
+
+    function updateDateStatus(){
+      var dateVal=$("entryDate").value,el=$("dateStatus");
+      if(!dateVal){el.innerHTML="";return;}
+      if(isFutureDate(dateVal)){
+        el.innerHTML='<div class="date-status-dot planned"></div><span class="date-status-text">📅 Запланировано — не входит в серию до подтверждения</span>';
+      }else{
+        el.innerHTML='<div class="date-status-dot confirmed"></div><span class="date-status-text">✅ Подтверждённая активность</span>';
+      }
+    }
+
+    function openModal(entryId,presetDate){
+      state.editingEntryId=entryId||null;
+      if(entryId){
+        var e=state.entries.find(function(x){return x.id===entryId;});if(!e)return;
+        $("modalTitle").textContent="Редактировать запись";
+        $("entryDate").value=e.date;
+        renderCheckboxes($("activityChecks"),e.types);
+        renderTplSection();
+        $("entryNote").value=e.note;
+      }else{
+        $("modalTitle").textContent="Зафиксировать активность";
+        $("entryDate").value=presetDate||todayKey();
+        renderCheckboxes($("activityChecks"),[]);
+        renderTplSection();
+        $("entryNote").value="";
+      }
+      updateDateStatus();updateEntrySelectedCount();$("modal").classList.add("open");
+    }
+    function closeModal(){$("modal").classList.remove("open");$("entryNote").value="";state.editingEntryId=null;}
+
+    function openManageModal(){renderManageModal();$("manageModal").classList.add("open");}
+    function closeManageModal(){$("manageModal").classList.remove("open");}
+    function renderManageModal(){renderActivitiesList();renderTemplatesList();}
+
+    function renderActivitiesList(){
+      var list=$("activitiesList");
+      list.innerHTML=state.activities.map(function(a,i){
+        return'<div class="activity-item"><span class="activity-name">'+esc(a)+'</span><button class="btn-danger btn-small" data-rm="'+i+'">Удалить</button></div>';
+      }).join("");
+      list.onclick=function(ev){
+        var btn=ev.target.closest("[data-rm]");if(!btn)return;
+        var idx=parseInt(btn.dataset.rm,10);
+        if(state.activities.length<=1){showToast("Нужна хотя бы одна");return;}
+        state.activities.splice(idx,1);save();renderActivitiesList();renderCalendar();renderStats();showToast("Удалено");
+      };
+    }
+
+    function renderTemplatesList(){
+      var list=$("tplList");
+      if(!state.templates.length){list.innerHTML='<div class="empty-state">Пока нет шаблонов. Создай — и добавляй тренировку одной кнопкой!</div>';return;}
+      list.innerHTML=state.templates.map(function(t){
+        var preview=t.types.map(function(tp){var s=tp.name;if(tp.amount&&tp.unit)s+=" "+tp.amount+" "+tp.unit;return s;}).join(" · ");
+        return'<div class="tpl-card"><div class="tpl-card-name">📋 '+esc(t.name)+'</div>'
+          +'<div class="tpl-card-items">'+esc(preview)+'</div>'
+          +'<div class="tpl-card-actions">'
+          +'<button class="btn-secondary btn-small" data-edit-tpl="'+esc(t.id)+'">Редактировать</button>'
+          +'<button class="btn-danger btn-small" data-del-tpl="'+esc(t.id)+'">Удалить</button>'
+          +'</div></div>';
+      }).join("");
+      list.onclick=function(ev){
+        var b;
+        if((b=ev.target.closest("[data-edit-tpl]"))){openTplEditModal(b.dataset.editTpl);return;}
+        if((b=ev.target.closest("[data-del-tpl]"))&&confirm("Удалить шаблон?")){deleteTemplate(b.dataset.delTpl);}
+      };
+    }
+
+    function openTplEditModal(tplId){
+      state.editingTplId=tplId||null;
+      if(tplId){
+        var t=state.templates.find(function(x){return x.id===tplId;});
+        if(!t)return;
+        $("tplEditTitle").textContent="Редактировать шаблон";
+        $("tplNameInput").value=t.name;
+        renderCheckboxes($("tplActivityChecks"),t.types);
+      }else{
+        $("tplEditTitle").textContent="Создать шаблон";
+        $("tplNameInput").value="";
+        renderCheckboxes($("tplActivityChecks"),[]);
+      }
+      $("tplEditModal").classList.add("open");
+    }
+    function closeTplEditModal(){$("tplEditModal").classList.remove("open");$("tplNameInput").value="";state.editingTplId=null;}
+
+    function openSyncModal(){renderSyncSetup();$("syncModal").classList.add("open");}
+    function closeSyncModal(){$("syncModal").classList.remove("open");}
+    function renderSyncSetup(){
+      var el=$("syncSetup");
+      if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.databaseURL){
+        el.innerHTML='<div class="sync-info"><p>⚠️ <strong>Синхронизация не настроена</strong></p><p class="panel-sub">Данные хранятся только на этом устройстве.</p></div>';return;
+      }
+      if(syncCode){
+        el.innerHTML='<div class="sync-info"><p>✅ <strong>Синхронизация включена</strong></p><p class="panel-sub">Код для другого устройства:</p><div class="sync-code-display">'+esc(syncCode)+'</div><button class="btn-secondary btn-small" id="copyCodeBtn">📋 Скопировать</button><button class="btn-danger" id="disconnectBtn" style="margin-top:12px;width:100%">Отключить</button></div>';
+        $("copyCodeBtn").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(syncCode).then(function(){showToast("Скопировано!");});else showToast("Код: "+syncCode);};
+        $("disconnectBtn").onclick=function(){if(confirm("Отключить?"))disconnectSync();};return;
+      }
+      el.innerHTML='<div class="sync-info"><p>📱 <strong>Новое устройство?</strong></p><p class="panel-sub">Создай или введи код.</p><button class="btn-primary" id="createCodeBtn" style="width:100%;margin-top:8px">Создать код</button><div style="text-align:center;margin:16px 0;color:var(--muted);font-size:13px">— или —</div><p><strong>Ввести код:</strong></p><div class="inline-add" style="margin-top:8px"><input type="text" id="enterCodeInput" placeholder="SW-XXXXXX" style="text-transform:uppercase" /><button class="btn-primary" id="connectCodeBtn">Подключить</button></div></div>';
+      $("createCodeBtn").onclick=function(){var code=generateSyncCode();connectSync(code);renderSyncSetup();showToast("Код: "+code);};
+      $("connectCodeBtn").onclick=function(){var code=($("enterCodeInput").value||"").trim().toUpperCase();if(code.length<6){showToast("Введите код");return;}if(code.indexOf("SW-")!==0)code="SW-"+code;connectSync(code);renderSyncSetup();showToast("Подключено!");};
+    }
+
+    function exportData(){
+      var data={version:"1.0",app:"Step by Step",exportDate:new Date().toISOString(),entries:state.entries,activities:state.activities,templates:state.templates,syncCode:syncCode||null};
+      var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+      var url=URL.createObjectURL(blob);var a=document.createElement("a");
+      a.href=url;a.download="stepbystep-backup-"+todayKey()+".json";a.click();URL.revokeObjectURL(url);
+      showToast("Копия сохранена 💾");
+    }
+    function importData(){
+      var input=document.createElement("input");input.type="file";input.accept=".json";
+      input.onchange=function(ev){
+        var file=ev.target.files[0];if(!file)return;var reader=new FileReader();
+        reader.onload=function(e){
+          try{
+            var data=JSON.parse(e.target.result);
+            if(!data.entries||!Array.isArray(data.entries)){showToast("Неверный формат");return;}
+            var imported=normalizeEntries(data.entries);var map={};
+            state.entries.forEach(function(en){map[en.id]=en;});
+            imported.forEach(function(en){if(!map[en.id]||(en.ts||0)>(map[en.id].ts||0))map[en.id]=en;});
+            state.entries=Object.values(map).sort(function(a,b){return a.date<b.date?1:-1;});
+            if(data.activities)state.activities=normalizeActivities(state.activities.concat(data.activities));
+            if(data.templates)state.templates=normalizeTemplates(state.templates.concat(data.templates));
+            save();render();showToast("Восстановлено ✅");
+          }catch(err){showToast("Ошибка файла");}
+        };reader.readAsText(file);
+      };input.click();
+    }
+
+    /* ═══ PWA: Установка ═══ */
+    var deferredPrompt=null;
+    window.addEventListener("beforeinstallprompt",function(e){
+      e.preventDefault();deferredPrompt=e;
+      var banner=$("installBanner");
+      banner.classList.add("show");
+      $("installBtn").addEventListener("click",function(){
+        banner.classList.remove("show");
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function(){deferredPrompt=null;});
+      });
+      $("dismissBtn").addEventListener("click",function(){banner.classList.remove("show");});
+    });
+
+    function bindEvents(){
+      $("openModalBtn").addEventListener("click",function(){openModal();});
+      $("quickTodayBtn").addEventListener("click",function(){
+        var today=todayKey(),existing=entriesForDate(today);
+        if(existing.length){showToast("Сегодня уже есть запись!");openModal(existing[0].id);return;}
+        addEntry(today,[{name:state.activities[0]||"Активность",amount:0,unit:""}],"Быстрая отметка");
+        showToast("Готово! 💛");
+      });
+      $("manageBtn").addEventListener("click",openManageModal);
+      $("settingsBtn").addEventListener("click",openSyncModal);
+      $("exportBtn").addEventListener("click",exportData);
+      $("importBtn").addEventListener("click",importData);
+
+      $("prevMonthBtn").addEventListener("click",function(){state.month--;if(state.month<0){state.month=11;state.year--;}renderCalendar();});
+      $("nextMonthBtn").addEventListener("click",function(){state.month++;if(state.month>11){state.month=0;state.year++;}renderCalendar();});
+
+      $("closeModalBtn").addEventListener("click",closeModal);
+      $("modal").addEventListener("click",function(e){if(e.target===$("modal"))closeModal();});
+      $("entryDate").addEventListener("change",updateDateStatus);
+      $("entryDate").addEventListener("input",updateDateStatus);
+      $("saveBtn").addEventListener("click",function(){
+        var date=$("entryDate").value,types=getCheckedTypes($("activityChecks")),note=$("entryNote").value;
+        if(!date){showToast("Выберите дату");return;}
+        if(!types.length){showToast("Выберите хотя бы одну активность");return;}
+        if(state.editingEntryId){updateEntry(state.editingEntryId,date,types,note);showToast(isFutureDate(date)?"Запланировано 📅":"Обновлено ✏️");}
+        else{addEntry(date,types,note);showToast(isFutureDate(date)?"Запланировано 📅":"Зафиксировано! 🎉");}
+        closeModal();
+      });
+
+      $("closeManageModalBtn").addEventListener("click",closeManageModal);
+      $("manageModal").addEventListener("click",function(e){if(e.target===$("manageModal"))closeManageModal();});
+      $("addActivityBtn").addEventListener("click",function(){
+        var input=$("newActivityInput"),name=input.value.trim();
+        if(!name){showToast("Введите название");return;}
+        if(state.activities.indexOf(name)!==-1){showToast("Уже есть");return;}
+        state.activities.push(name);save();input.value="";
+        renderActivitiesList();renderCalendar();renderStats();showToast("Добавлено ✅");
+      });
+      $("newActivityInput").addEventListener("keydown",function(e){if(e.key==="Enter")$("addActivityBtn").click();});
+
+      document.querySelectorAll(".manage-tab").forEach(function(tab){
+        tab.addEventListener("click",function(){
+          document.querySelectorAll(".manage-tab").forEach(function(t){t.classList.remove("active");});
+          document.querySelectorAll(".manage-content").forEach(function(c){c.classList.remove("active");});
+          tab.classList.add("active");
+          $("tab"+tab.dataset.tab.charAt(0).toUpperCase()+tab.dataset.tab.slice(1)).classList.add("active");
+        });
+      });
+
+      $("createTplBtn").addEventListener("click",function(){
+        var name=$("newTplNameInput").value.trim();
+        if(!name){showToast("Введите название");return;}
+        openTplEditModal();$("tplNameInput").value=name;
+      });
+      $("newTplNameInput").addEventListener("keydown",function(e){if(e.key==="Enter")$("createTplBtn").click();});
+
+      $("saveTplBtn").addEventListener("click",function(){
+        var name=$("tplNameInput").value.trim();
+        if(!name){showToast("Введите название шаблона");return;}
+        var types=getCheckedTypes($("tplActivityChecks"));
+        if(!types.length){showToast("Выберите хотя бы одну активность");return;}
+        if(state.editingTplId)updateTemplate(state.editingTplId,name,types);
+        else addTemplate(name,types);
+        closeTplEditModal();
+      });
+      $("cancelTplBtn").addEventListener("click",closeTplEditModal);
+      $("tplEditModal").addEventListener("click",function(e){if(e.target===$("tplEditModal"))closeTplEditModal();});
+
+      $("closeSyncModalBtn").addEventListener("click",closeSyncModal);
+      $("syncModal").addEventListener("click",function(e){if(e.target===$("syncModal"))closeSyncModal();});
+    }
+
+    load();bindEvents();render();initFirebase();
+
+    // Регистрация Service Worker
+    if("serviceWorker" in navigator){
+      navigator.serviceWorker.register("sw.js").catch(function(err){console.log("SW error:",err);});
+    }
+  </script>
+</body>
+</html>
